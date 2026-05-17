@@ -1,0 +1,1173 @@
+{
+  "info": {
+    "_postman_id": "9c7d4d8a-8d72-4c55-9636-03e44c2fd77f",
+    "name": "Local RAG Assistant MVP",
+    "description": "Postman collection for Local RAG Assistant scanner, chunking, and indexing MVP.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8088",
+      "type": "string"
+    },
+    {
+      "key": "repoPath",
+      "value": "/Users/andreydavidenko/Documents/_Java_pr/LocalRagAssistant/localrag",
+      "type": "string"
+    },
+    {
+      "key": "profile",
+      "value": "backend",
+      "type": "string"
+    },
+    {
+      "key": "indexPath",
+      "value": "postman/Main.java",
+      "type": "string"
+    },
+    {
+      "key": "missingRetrievalQuery",
+      "value": "postman-missing-retrieval",
+      "type": "string"
+    },
+    {
+      "key": "missingContextPackQuery",
+      "value": "postman-missing-context-pack",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - App startup",
+      "item": [
+        {
+          "name": "GET /",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "Checks that the Spring Boot app is running and serves the index page."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Chunking",
+      "item": [
+        {
+          "name": "POST /api/chunk - valid content",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourcePath\": \"src/Main.java\",\n  \"content\": \"line one\\nline two\\nline three\\nline four\\nline five\",\n  \"maxCharsPerChunk\": 18,\n  \"overlapChars\": 8\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/chunk",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chunk"
+              ]
+            },
+            "description": "Splits text content into line-based chunks with overlap."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('response has chunks', function () {",
+                  "  pm.expect(json.sourcePath).to.eql('src/Main.java');",
+                  "  pm.expect(json.chunksCount).to.be.above(0);",
+                  "  pm.expect(json.chunks).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "",
+                  "pm.test('chunk metadata is present', function () {",
+                  "  const chunk = json.chunks[0];",
+                  "  pm.expect(chunk).to.have.property('chunkIndex');",
+                  "  pm.expect(chunk).to.have.property('content');",
+                  "  pm.expect(chunk).to.have.property('startLine');",
+                  "  pm.expect(chunk).to.have.property('endLine');",
+                  "  pm.expect(chunk).to.have.property('charCount');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/chunk - invalid blank sourcePath",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourcePath\": \"\",\n  \"content\": \"line one\",\n  \"maxCharsPerChunk\": 3000,\n  \"overlapChars\": 300\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/chunk",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chunk"
+              ]
+            },
+            "description": "Checks request validation for chunking."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Indexing",
+      "item": [
+        {
+          "name": "POST /api/index - first index",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const path = `postman/Main-${Date.now()}.java`;",
+                  "pm.collectionVariables.set('indexPath', path);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('document was indexed', function () {",
+                  "  pm.expect(json.path).to.eql(pm.collectionVariables.get('indexPath'));",
+                  "  pm.expect(json.indexed).to.eql(true);",
+                  "  pm.expect(json.skipped).to.eql(false);",
+                  "  pm.expect(json.chunksStored).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"path\": \"{{indexPath}}\",\n  \"content\": \"class Main {\\n  void run() {}\\n}\\n\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/index",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "index"
+              ]
+            },
+            "description": "Indexes a new synthetic file path. The pre-request script generates a fresh path for repeatable collection runs."
+          }
+        },
+        {
+          "name": "POST /api/index - same content skipped",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"path\": \"{{indexPath}}\",\n  \"content\": \"class Main {\\n  void run() {}\\n}\\n\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/index",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "index"
+              ]
+            },
+            "description": "Indexes the same path and content. Expected result: unchanged because content hash did not change."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('same content was unchanged', function () {",
+                  "  pm.expect(json.path).to.eql(pm.collectionVariables.get('indexPath'));",
+                  "  pm.expect(json.indexed).to.eql(false);",
+                  "  pm.expect(json.skipped).to.eql(false);",
+                  "  pm.expect(json.unchanged).to.eql(true);",
+                  "  pm.expect(json.chunksStored).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/index - changed content reindexed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"path\": \"{{indexPath}}\",\n  \"content\": \"class Main {\\n  void changed() {}\\n}\\n\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/index",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "index"
+              ]
+            },
+            "description": "Indexes the same path with changed content. Expected result: old chunks are replaced."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('changed content was reindexed', function () {",
+                  "  pm.expect(json.path).to.eql(pm.collectionVariables.get('indexPath'));",
+                  "  pm.expect(json.indexed).to.eql(true);",
+                  "  pm.expect(json.skipped).to.eql(false);",
+                  "  pm.expect(json.chunksStored).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/index - invalid blank path",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"path\": \"\",\n  \"content\": \"class Main {}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/index",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "index"
+              ]
+            },
+            "description": "Checks request validation for indexing."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Run the first three indexing requests in order. The first request generates collection variable indexPath."
+    },
+    {
+      "name": "04 - Scanner",
+      "item": [
+        {
+          "name": "POST /api/scan - current repo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repoPath\": \"{{repoPath}}\",\n  \"profile\": \"backend\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/scan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "scan"
+              ]
+            },
+            "description": "Scans the configured repoPath. Update collection variable repoPath if needed."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('scan response has file counters', function () {",
+                  "  pm.expect(json.repoPath).to.be.a('string');",
+                  "  pm.expect(json.filesFound).to.be.a('number');",
+                  "  pm.expect(json.filesAccepted).to.be.a('number');",
+                  "  pm.expect(json.filesIgnored).to.be.a('number');",
+                  "  pm.expect(json.filesFound).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/scan - invalid repoPath",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repoPath\": \"/path/that/does/not/exist\",\n  \"profile\": \"backend\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/scan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "scan"
+              ]
+            },
+            "description": "Checks scanner error handling for a missing directory."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Retrieval",
+      "item": [
+        {
+          "name": "POST /api/retrieve - valid keyword",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"Main\",\n  \"limit\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/retrieve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "retrieve"
+              ]
+            },
+            "description": "Retrieves already indexed chunks by deterministic keyword match. Run the indexing requests first so matching content exists."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('response has retrieval shape', function () {",
+                  "  pm.expect(json.query).to.eql('Main');",
+                  "  pm.expect(json.limit).to.eql(5);",
+                  "  pm.expect(json.mode).to.eql('keyword');",
+                  "  pm.expect(json.resultsCount).to.be.a('number');",
+                  "  pm.expect(json.chunks).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('chunk metadata is present when results exist', function () {",
+                  "  if (json.chunks.length === 0) {",
+                  "    return;",
+                  "  }",
+                  "",
+                  "  const chunk = json.chunks[0];",
+                  "  pm.expect(chunk).to.have.property('path');",
+                  "  pm.expect(chunk).to.have.property('chunkIndex');",
+                  "  pm.expect(chunk).to.have.property('content');",
+                  "  pm.expect(chunk).to.have.property('startLine');",
+                  "  pm.expect(chunk).to.have.property('endLine');",
+                  "  pm.expect(chunk).to.have.property('charCount');",
+                  "  pm.expect(chunk).to.have.property('score');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/retrieve - semantic mode",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repoPath\": \"{{repoPath}}\",\n  \"profile\": \"{{profile}}\",\n  \"query\": \"repository indexing flow\",\n  \"limit\": 5,\n  \"mode\": \"semantic\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/retrieve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "retrieve"
+              ]
+            },
+            "description": "Retrieves chunks by pgvector cosine distance. Requires app.embedding.enabled=true and chunks indexed with embeddings enabled."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200 when embeddings are enabled, otherwise 400', function () {",
+                  "  pm.expect([200, 400]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('semantic retrieval shape', function () {",
+                  "    pm.expect(json.query).to.eql('repository indexing flow');",
+                  "    pm.expect(json.limit).to.eql(5);",
+                  "    pm.expect(json.mode).to.eql('semantic');",
+                  "    pm.expect(json.resultsCount).to.be.a('number');",
+                  "    pm.expect(json.chunks).to.be.an('array');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/retrieve - hybrid mode",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repoPath\": \"{{repoPath}}\",\n  \"profile\": \"{{profile}}\",\n  \"query\": \"repository indexing flow\",\n  \"limit\": 5,\n  \"mode\": \"hybrid\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/retrieve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "retrieve"
+              ]
+            },
+            "description": "Retrieves chunks by combined keyword and semantic ranking. Requires app.embedding.enabled=true and chunks indexed with embeddings enabled."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200 when embeddings are enabled, otherwise 400', function () {",
+                  "  pm.expect([200, 400]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('hybrid retrieval shape', function () {",
+                  "    pm.expect(json.query).to.eql('repository indexing flow');",
+                  "    pm.expect(json.limit).to.eql(5);",
+                  "    pm.expect(json.mode).to.eql('hybrid');",
+                  "    pm.expect(json.resultsCount).to.be.a('number');",
+                  "    pm.expect(json.chunks).to.be.an('array');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/retrieve - no matches",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const query = `postman-missing-retrieval-${Date.now()}-${Math.random().toString(36).slice(2)}`;",
+                  "pm.collectionVariables.set('missingRetrievalQuery', query);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('no matches returned', function () {",
+                  "  pm.expect(json.query).to.eql(pm.collectionVariables.get('missingRetrievalQuery'));",
+                  "  pm.expect(json.resultsCount).to.eql(0);",
+                  "  pm.expect(json.chunks).to.be.an('array').that.is.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"{{missingRetrievalQuery}}\",\n  \"limit\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/retrieve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "retrieve"
+              ]
+            },
+            "description": "Checks empty retrieval response with a per-run unique keyword that should not exist in indexed chunks."
+          }
+        },
+        {
+          "name": "POST /api/retrieve - invalid blank query",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"\",\n  \"limit\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/retrieve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "retrieve"
+              ]
+            },
+            "description": "Checks request validation for blank retrieval query."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Context Pack",
+      "item": [
+        {
+          "name": "POST /api/context-pack - valid keyword",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repoPath\": \"{{repoPath}}\",\n  \"profile\": \"{{profile}}\",\n  \"query\": \"Main\",\n  \"limit\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/context-pack",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "context-pack"
+              ]
+            },
+            "description": "Generates a deterministic Markdown context pack from already indexed chunks. Run indexing first so matching content exists."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('response has context pack shape', function () {",
+                  "  pm.expect(json.query).to.eql('Main');",
+                  "  pm.expect(json.limit).to.eql(5);",
+                  "  pm.expect(json.mode).to.eql('keyword');",
+                  "  pm.expect(json.chunksCount).to.be.a('number');",
+                  "  pm.expect(json.markdown).to.be.a('string');",
+                  "  pm.expect(json.markdown).to.include('# Context Pack');",
+                  "  pm.expect(json.chunks).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('chunk metadata is present when results exist', function () {",
+                  "  if (json.chunks.length === 0) {",
+                  "    return;",
+                  "  }",
+                  "",
+                  "  const chunk = json.chunks[0];",
+                  "  pm.expect(chunk).to.have.property('path');",
+                  "  pm.expect(chunk).to.have.property('chunkIndex');",
+                  "  pm.expect(chunk).to.have.property('startLine');",
+                  "  pm.expect(chunk).to.have.property('endLine');",
+                  "  pm.expect(chunk).to.have.property('score');",
+                  "  pm.expect(chunk).to.have.property('content');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/context-pack - semantic mode",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repoPath\": \"{{repoPath}}\",\n  \"profile\": \"{{profile}}\",\n  \"query\": \"repository indexing flow\",\n  \"limit\": 5,\n  \"mode\": \"semantic\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/context-pack",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "context-pack"
+              ]
+            },
+            "description": "Generates a context pack from semantic retrieval results. Requires app.embedding.enabled=true and embedded chunks."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200 when embeddings are enabled, otherwise 400', function () {",
+                  "  pm.expect([200, 400]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('semantic context pack shape', function () {",
+                  "    pm.expect(json.query).to.eql('repository indexing flow');",
+                  "    pm.expect(json.limit).to.eql(5);",
+                  "    pm.expect(json.mode).to.eql('semantic');",
+                  "    pm.expect(json.chunksCount).to.be.a('number');",
+                  "    pm.expect(json.markdown).to.include('Mode: `semantic`');",
+                  "    pm.expect(json.chunks).to.be.an('array');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/context-pack - hybrid mode",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repoPath\": \"{{repoPath}}\",\n  \"profile\": \"{{profile}}\",\n  \"query\": \"repository indexing flow\",\n  \"limit\": 5,\n  \"mode\": \"hybrid\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/context-pack",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "context-pack"
+              ]
+            },
+            "description": "Generates a context pack from hybrid retrieval results. Requires app.embedding.enabled=true and embedded chunks."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200 when embeddings are enabled, otherwise 400', function () {",
+                  "  pm.expect([200, 400]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('hybrid context pack shape', function () {",
+                  "    pm.expect(json.query).to.eql('repository indexing flow');",
+                  "    pm.expect(json.limit).to.eql(5);",
+                  "    pm.expect(json.mode).to.eql('hybrid');",
+                  "    pm.expect(json.chunksCount).to.be.a('number');",
+                  "    pm.expect(json.markdown).to.include('Mode: `hybrid`');",
+                  "    pm.expect(json.chunks).to.be.an('array');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/context-pack - no matches",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const query = `postman-missing-context-pack-${Date.now()}-${Math.random().toString(36).slice(2)}`;",
+                  "pm.collectionVariables.set('missingContextPackQuery', query);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('no matches returned', function () {",
+                  "  pm.expect(json.query).to.eql(pm.collectionVariables.get('missingContextPackQuery'));",
+                  "  pm.expect(json.chunksCount).to.eql(0);",
+                  "  pm.expect(json.chunks).to.be.an('array').that.is.empty;",
+                  "  pm.expect(json.markdown).to.include('No matching chunks found.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"{{missingContextPackQuery}}\",\n  \"limit\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/context-pack",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "context-pack"
+              ]
+            },
+            "description": "Checks empty context pack output with a per-run unique keyword that should not exist in indexed chunks."
+          }
+        },
+        {
+          "name": "POST /api/context-pack - invalid blank query",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"\",\n  \"limit\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/context-pack",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "context-pack"
+              ]
+            },
+            "description": "Checks request validation for blank context pack query."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 - Repository Indexing",
+      "item": [
+        {
+          "name": "POST /api/index-repo - valid repo indexing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repoPath\": \"{{repoPath}}\",\n  \"profile\": \"backend\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/index-repo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "index-repo"
+              ]
+            },
+            "description": "Scans repoPath and indexes accepted files using repository-relative paths."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('repository indexing response has counters', function () {",
+                  "  pm.expect(json.repositoryRoot).to.be.a('string');",
+                  "  pm.expect(json.profile).to.be.a('string');",
+                  "  pm.expect(json.scannedFiles).to.be.a('number');",
+                  "  pm.expect(json.indexedFiles).to.be.a('number');",
+                  "  pm.expect(json.updatedFiles).to.be.a('number');",
+                  "  pm.expect(json.unchangedFiles).to.be.a('number');",
+                  "  pm.expect(json.deletedFiles).to.be.a('number');",
+                  "  pm.expect(json.skippedFiles).to.be.a('number');",
+                  "  pm.expect(json.totalChunks).to.be.a('number');",
+                  "  pm.expect(json.durationMs).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/index-repo - invalid path",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repoPath\": \"/path/that/does/not/exist\",\n  \"profile\": \"backend\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/index-repo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "index-repo"
+              ]
+            },
+            "description": "Checks repository indexing error handling for a missing directory."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/index-repo - reindex same repo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repoPath\": \"{{repoPath}}\",\n  \"profile\": \"backend\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/index-repo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "index-repo"
+              ]
+            },
+            "description": "Run after the valid repo indexing request. Expected result: unchanged files are skipped by content hash."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('same repo mostly skipped', function () {",
+                  "  pm.expect(json.unchangedFiles).to.be.at.least(0);",
+                  "  pm.expect(json.skippedFiles).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

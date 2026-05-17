@@ -1,0 +1,83 @@
+spring:
+  application:
+    name: localrag
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5533}/${POSTGRES_DB:local_rag}}
+    username: ${POSTGRES_USER:local_rag}
+    password: ${POSTGRES_PASSWORD:local_rag}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:validate}
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 100
+          batch_versioned_data: true
+        order_inserts: true
+        order_updates: true
+    open-in-view: false
+
+server:
+  port: 8088
+
+app:
+  repository:
+    allowed-root: ${REPO_ALLOWED_ROOT:${user.dir}}
+    max-file-size-bytes: ${REPO_MAX_FILE_SIZE_BYTES:1048576}
+    blocked-paths:
+      - /
+      - /bin
+      - /etc
+      - /proc
+      - /run
+      - /sbin
+      - /sys
+      - /System
+      - /dev
+      - /var/run
+      - /var/lib/docker
+      - "~/.ssh"
+      - "~/.gnupg"
+      - "~/.aws"
+      - "~/.azure"
+      - "~/.docker"
+      - "~/.config"
+      - "~/.local"
+    blocked-file-names:
+      - .env
+      - .netrc
+      - .npmrc
+      - .pypirc
+      - credentials
+      - credentials.json
+      - secrets
+      - secrets.json
+      - secrets.yml
+      - secrets.yaml
+      - id_dsa
+      - id_ecdsa
+      - id_ed25519
+      - id_rsa
+      - known_hosts
+  indexing:
+    batch-size: ${INDEXING_BATCH_SIZE:100}
+    flush-interval: ${INDEXING_FLUSH_INTERVAL:1}
+    max-chunks-per-file: ${INDEXING_MAX_CHUNKS_PER_FILE:5000}
+    progress-log-interval: ${INDEXING_PROGRESS_LOG_INTERVAL:100}
+    strict-consistency-check: ${INDEXING_STRICT_CONSISTENCY_CHECK:false}
+  embedding:
+    enabled: ${EMBEDDING_ENABLED:true}
+    provider: ${EMBEDDING_PROVIDER:ollama}
+    base-url: ${OLLAMA_BASE_URL:http://localhost:5534}
+    model: ${OLLAMA_EMBEDDING_MODEL:mxbai-embed-large}
+    dimensions: ${EMBEDDING_DIMENSIONS:1024}
+    timeout-seconds: ${EMBEDDING_TIMEOUT_SECONDS:30}
+  retrieval:
+    candidate-multiplier: ${RETRIEVAL_CANDIDATE_MULTIPLIER:5}
+    max-chunks-per-file: ${RETRIEVAL_MAX_CHUNKS_PER_FILE:3}
+    max-consecutive-chunks-per-file: ${RETRIEVAL_MAX_CONSECUTIVE_CHUNKS_PER_FILE:2}
+    keyword-weight: ${RETRIEVAL_KEYWORD_WEIGHT:0.4}
+    semantic-weight: ${RETRIEVAL_SEMANTIC_WEIGHT:0.6}
+  context-pack:
+    max-estimated-tokens: ${CONTEXT_PACK_MAX_ESTIMATED_TOKENS:8000}

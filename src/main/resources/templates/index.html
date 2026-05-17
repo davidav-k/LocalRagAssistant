@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local RAG Assistant</title>
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body data-theme="dark">
+<main>
+    <h1>Local RAG Assistant</h1>
+    <p class="subtitle">Index a local repository, retrieve scoped chunks, and generate deterministic Markdown context packs.</p>
+
+    <section aria-labelledby="repository-title">
+        <h2 id="repository-title">Repository</h2>
+        <div class="grid">
+            <div class="field">
+                <label for="repoPath">Repository Path</label>
+                <input id="repoPath" name="repoPath" type="text" autocomplete="off"
+                       th:value="${scanRequest.repoPath()}" placeholder="/path/to/repository"
+                       aria-describedby="repoPath-error">
+                <div id="repoPath-error" class="field-error" hidden></div>
+            </div>
+            <div class="field">
+                <label for="profile">Indexing Profile</label>
+                <select id="profile" name="profile">
+                    <option th:each="profileOption : ${profiles}"
+                            th:value="${profileOption}"
+                            th:text="${profileOption}"
+                            th:selected="${profileOption == scanRequest.profile()}">
+                    </option>
+                </select>
+            </div>
+        </div>
+        <div class="scope-row">
+            <span>Scope: <strong id="scope-summary">global until a repository path is provided</strong></span>
+        </div>
+    </section>
+
+    <section aria-labelledby="indexing-title">
+        <h2 id="indexing-title">Scan And Index</h2>
+        <div class="actions">
+            <button id="scan-button" type="button">Scan Repository</button>
+            <button id="index-button" type="button">Index Repository</button>
+            <span id="indexing-status" class="status-line">Idle</span>
+        </div>
+        <div id="scan-error" class="message error" hidden></div>
+        <div id="index-error" class="message error" hidden></div>
+        <div class="panel" aria-live="polite">
+            <h3>Scan Status</h3>
+            <div id="scan-stats" class="stats"></div>
+        </div>
+        <div class="panel" aria-live="polite">
+            <h3>Indexing Status</h3>
+            <div id="index-stats" class="stats"></div>
+        </div>
+    </section>
+
+    <section aria-labelledby="retrieval-title">
+        <h2 id="retrieval-title">Retrieval</h2>
+        <div class="grid">
+            <div class="field">
+                <label for="query">Query</label>
+                <input id="query" name="query" type="text" autocomplete="off" placeholder="IndexingService"
+                       aria-describedby="query-error">
+                <div id="query-error" class="field-error" hidden></div>
+            </div>
+            <div class="field">
+                <label for="limit">Limit</label>
+                <input id="limit" name="limit" type="number" min="1" max="50" value="5"
+                       aria-describedby="limit-error">
+                <div id="limit-error" class="field-error" hidden></div>
+            </div>
+            <div class="field">
+                <label for="retrievalMode">Retrieval Mode</label>
+                <select id="retrievalMode" name="retrievalMode">
+                    <option value="keyword" selected>keyword</option>
+                    <option value="semantic">semantic</option>
+                    <option value="hybrid">hybrid</option>
+                </select>
+            </div>
+        </div>
+        <div class="actions">
+            <button id="retrieve-button" type="button">Retrieve</button>
+            <span id="retrieval-status" class="status-line">No retrieval run yet</span>
+        </div>
+        <div id="retrieval-error" class="message error" hidden></div>
+        <div id="retrieval-summary" class="panel"></div>
+        <div id="retrieval-result" aria-live="polite"></div>
+    </section>
+
+    <section aria-labelledby="context-pack-title">
+        <h2 id="context-pack-title">Context Pack</h2>
+        <div class="actions">
+            <button id="context-pack-button" type="button">Generate Context Pack</button>
+            <button id="copy-context-pack-button" class="secondary" type="button" disabled>Copy Markdown</button>
+            <button id="download-context-pack-button" class="secondary" type="button" disabled>Download .md</button>
+            <span id="context-pack-status" class="status-line">No context pack generated yet</span>
+        </div>
+        <div id="context-pack-error" class="message error" hidden></div>
+        <div id="context-pack-summary" class="panel"></div>
+        <details class="code-window markdown-window" open>
+            <summary>Context Pack Preview</summary>
+            <pre id="context-pack-markdown" class="markdown-preview" aria-live="polite">Generated Markdown will appear here.</pre>
+        </details>
+    </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
