@@ -88,7 +88,7 @@ public class RepositoryScanner {
         return acceptedFiles;
     }
 
-    public int scanAcceptedFiles(Path repoPath, ScanProfile profile, AcceptedFileConsumer acceptedFileConsumer) throws IOException {
+    public int  scanAcceptedFiles(Path repoPath, ScanProfile profile, AcceptedFileConsumer acceptedFileConsumer) throws IOException {
         if (acceptedFileConsumer == null) {
             throw new IllegalArgumentException("acceptedFileConsumer must not be null");
         }

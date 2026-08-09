@@ -25,47 +25,172 @@ app:
   repository:
     allowed-root: ${REPO_ALLOWED_ROOT:${user.dir}}
     max-file-size-bytes: ${REPO_MAX_FILE_SIZE_BYTES:1048576}
-    blocked-paths:
-      - /
-      - /bin
-      - /etc
-      - /proc
-      - /run
-      - /sbin
-      - /sys
-      - /System
-      - /dev
-      - /var/run
-      - /var/lib/docker
-      - "~/.ssh"
-      - "~/.gnupg"
-      - "~/.aws"
-      - "~/.azure"
-      - "~/.docker"
-      - "~/.config"
-      - "~/.local"
-    blocked-file-names:
-      - .env
-      - .netrc
-      - .npmrc
-      - .pypirc
-      - credentials
-      - credentials.json
-      - secrets
-      - secrets.json
-      - secrets.yml
-      - secrets.yaml
-      - id_dsa
-      - id_ecdsa
-      - id_ed25519
-      - id_rsa
-      - known_hosts
+    security:
+      blocked-paths:
+        - /
+        - /bin
+        - /etc
+        - /proc
+        - /run
+        - /sbin
+        - /sys
+        - /System
+        - /dev
+        - /var/run
+        - /var/lib/docker
+        - "~/.ssh"
+        - "~/.gnupg"
+        - "~/.aws"
+        - "~/.azure"
+        - "~/.docker"
+        - "~/.config"
+        - "~/.local"
+      blocked-file-names:
+        - .env
+        - .netrc
+        - .npmrc
+        - .pypirc
+        - credentials
+        - credentials.json
+        - secrets
+        - secrets.json
+        - secrets.yml
+        - secrets.yaml
+        - id_dsa
+        - id_ecdsa
+        - id_ed25519
+        - id_rsa
+        - known_hosts
+      sensitive-extensions:
+        - .asc
+        - .crt
+        - .der
+        - .gpg
+        - .jks
+        - .key
+        - .p12
+        - .pfx
+        - .pem
+    scanner:
+      ignored-directories:
+        - .git
+        - .idea
+        - .vscode
+        - target
+        - build
+        - dist
+        - out
+        - node_modules
+        - postgres-data
+        - .gradle
+        - .mvn
+        - coverage
+      ignored-extensions:
+        - .7z
+        - .a
+        - .avi
+        - .bak
+        - .backup
+        - .bin
+        - .bmp
+        - .bz2
+        - .log
+        - .class
+        - .dat
+        - .db
+        - .dll
+        - .dmg
+        - .doc
+        - .docx
+        - .dump
+        - .dylib
+        - .ear
+        - .exe
+        - .gif
+        - .gz
+        - .ico
+        - .iso
+        - .jar
+        - .jpeg
+        - .jpg
+        - .m4v
+        - .mov
+        - .mp3
+        - .mp4
+        - .o
+        - .obj
+        - .pdf
+        - .png
+        - .ppt
+        - .pptx
+        - .rar
+        - .so
+        - .sqlite
+        - .sqlite3
+        - .swp
+        - .tar
+        - .tgz
+        - .war
+        - .webp
+        - .xls
+        - .xlsx
+        - .xz
+        - .zip
+      profiles:
+        backend:
+          extensions:
+            - .java
+            - .kt
+            - .kts
+            - .xml
+            - .yml
+            - .yaml
+            - .properties
+            - .gradle
+          file-names:
+            - pom.xml
+            - build.gradle
+            - build.gradle.kts
+            - settings.gradle
+            - settings.gradle.kts
+            - gradle.properties
+        frontend:
+          extensions:
+            - .js
+            - .jsx
+            - .ts
+            - .tsx
+            - .vue
+            - .css
+            - .scss
+            - .sass
+            - .less
+            - .html
+            - .htm
+            - .json
+          file-names:
+            - package.json
+            - package-lock.json
+            - pnpm-lock.yaml
+            - yarn.lock
+            - tsconfig.json
+            - vite.config.js
+            - next.config.js
+        docs:
+          extensions:
+            - .md
+            - .adoc
+            - .asciidoc
+            - .txt
+            - .rst
+
   indexing:
     batch-size: ${INDEXING_BATCH_SIZE:100}
     flush-interval: ${INDEXING_FLUSH_INTERVAL:1}
     max-chunks-per-file: ${INDEXING_MAX_CHUNKS_PER_FILE:5000}
     progress-log-interval: ${INDEXING_PROGRESS_LOG_INTERVAL:100}
     strict-consistency-check: ${INDEXING_STRICT_CONSISTENCY_CHECK:false}
+
   embedding:
     enabled: ${EMBEDDING_ENABLED:true}
     provider: ${EMBEDDING_PROVIDER:ollama}
@@ -73,11 +198,13 @@ app:
     model: ${OLLAMA_EMBEDDING_MODEL:mxbai-embed-large}
     dimensions: ${EMBEDDING_DIMENSIONS:1024}
     timeout-seconds: ${EMBEDDING_TIMEOUT_SECONDS:30}
+
   retrieval:
     candidate-multiplier: ${RETRIEVAL_CANDIDATE_MULTIPLIER:5}
     max-chunks-per-file: ${RETRIEVAL_MAX_CHUNKS_PER_FILE:3}
     max-consecutive-chunks-per-file: ${RETRIEVAL_MAX_CONSECUTIVE_CHUNKS_PER_FILE:2}
     keyword-weight: ${RETRIEVAL_KEYWORD_WEIGHT:0.4}
     semantic-weight: ${RETRIEVAL_SEMANTIC_WEIGHT:0.6}
+
   context-pack:
     max-estimated-tokens: ${CONTEXT_PACK_MAX_ESTIMATED_TOKENS:8000}

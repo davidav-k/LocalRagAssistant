@@ -19,10 +19,13 @@ services:
   ollama:
     image: ollama/ollama:latest
     container_name: local-rag-ollama
-    entrypoint: ["/bin/sh"]
+    entrypoint: ["/bin/sh", "-c"]
     command:
-      - "-c"
-      - "ollama serve & pid=$$!; until ollama list >/dev/null 2>&1; do sleep 1; done; ollama list | grep -q '^mxbai-embed-large' || ollama pull mxbai-embed-large; wait $$pid"
+      - |
+        ollama serve & 
+        sleep 5; 
+        ollama list | grep -q "mxbai-embed-large" || ollama pull mxbai-embed-large;
+        wait
     ports:
       - "127.0.0.1:${OLLAMA_PORT:-5534}:11434"
     volumes:
