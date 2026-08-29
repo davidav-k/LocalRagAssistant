@@ -136,53 +136,52 @@ app:
         - .xlsx
         - .xz
         - .zip
-      profiles:
-        backend:
-          extensions:
-            - .java
-            - .kt
-            - .kts
-            - .xml
-            - .yml
-            - .yaml
-            - .properties
-            - .gradle
-          file-names:
-            - pom.xml
-            - build.gradle
-            - build.gradle.kts
-            - settings.gradle
-            - settings.gradle.kts
-            - gradle.properties
-        frontend:
-          extensions:
-            - .js
-            - .jsx
-            - .ts
-            - .tsx
-            - .vue
-            - .css
-            - .scss
-            - .sass
-            - .less
-            - .html
-            - .htm
-            - .json
-          file-names:
-            - package.json
-            - package-lock.json
-            - pnpm-lock.yaml
-            - yarn.lock
-            - tsconfig.json
-            - vite.config.js
-            - next.config.js
-        docs:
-          extensions:
-            - .md
-            - .adoc
-            - .asciidoc
-            - .txt
-            - .rst
+      backend:
+        extensions:
+          - .java
+          - .kt
+          - .kts
+          - .xml
+          - .yml
+          - .yaml
+          - .properties
+          - .gradle
+        file-names:
+          - pom.xml
+          - build.gradle
+          - build.gradle.kts
+          - settings.gradle
+          - settings.gradle.kts
+          - gradle.properties
+      frontend:
+        extensions:
+          - .js
+          - .jsx
+          - .ts
+          - .tsx
+          - .vue
+          - .css
+          - .scss
+          - .sass
+          - .less
+          - .html
+          - .htm
+          - .json
+        file-names:
+          - package.json
+          - package-lock.json
+          - pnpm-lock.yaml
+          - yarn.lock
+          - tsconfig.json
+          - vite.config.js
+          - next.config.js
+      docs:
+        extensions:
+          - .md
+          - .adoc
+          - .asciidoc
+          - .txt
+          - .rst
 
   indexing:
     batch-size: ${INDEXING_BATCH_SIZE:100}

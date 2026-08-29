@@ -42,7 +42,7 @@ class FilesystemSecurityIntegrationTest {
     @DynamicPropertySource
     static void repositoryProperties(DynamicPropertyRegistry registry) {
         registry.add("app.repository.allowed-root", () -> allowedRoot.toString());
-        registry.add("app.repository.blocked-paths[0]", () -> allowedRoot.resolve("blocked").toString());
+        registry.add("app.repository.security.blocked-paths[0]", () -> allowedRoot.resolve("blocked").toString());
     }
 
     @Test

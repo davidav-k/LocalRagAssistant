@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import java.nio.file.Path;
 import java.text.Normalizer;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 
 @Component
@@ -81,9 +82,16 @@ public class RepositoryFileFilter {
 
     private boolean isSensitiveOrBlocked(String fileName) {
         var security = props.getSecurity();
-        return security.getBlockedFileNames().contains(fileName)
+        boolean blockedFileName = security.getBlockedFileNames() != null
+                && security.getBlockedFileNames().stream()
+                .filter(Objects::nonNull)
+                .map(this::normalizeFileName)
+                .anyMatch(fileName::equals);
+        boolean sensitiveExtension = security.getSensitiveExtensions() != null
+                && hasAnyExtension(fileName, security.getSensitiveExtensions());
+        return blockedFileName
                 || fileName.startsWith(".env.")
-                || hasAnyExtension(fileName, security.getSensitiveExtensions());
+                || sensitiveExtension;
     }
 
     private boolean hasAnyExtension(String fileName, Set<String> extensions) {

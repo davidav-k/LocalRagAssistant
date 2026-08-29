@@ -21,6 +21,66 @@ spring:
 app:
   repository:
     allowed-root: ${java.io.tmpdir}
+    max-file-size-bytes: 1048576
+    security:
+      blocked-file-names:
+        - .env
+        - .netrc
+        - .npmrc
+        - .pypirc
+        - credentials
+        - credentials.json
+        - secrets
+        - secrets.json
+        - secrets.yml
+        - secrets.yaml
+        - id_dsa
+        - id_ecdsa
+        - id_ed25519
+        - id_rsa
+        - known_hosts
+      sensitive-extensions:
+        - .asc
+        - .crt
+        - .der
+        - .gpg
+        - .jks
+        - .key
+        - .p12
+        - .pfx
+        - .pem
+    scanner:
+      ignored-directories:
+        - .git
+        - .idea
+        - .vscode
+        - target
+        - build
+        - dist
+        - out
+        - node_modules
+        - postgres-data
+        - .gradle
+        - .mvn
+        - coverage
+      ignored-extensions:
+        - .bin
+        - .class
+        - .gif
+        - .jar
+        - .jpg
+        - .log
+        - .mp4
+        - .png
+        - .zip
+      backend:
+        extensions: [.java, .kt, .kts, .xml, .yml, .yaml, .properties, .gradle]
+        file-names: [pom.xml, build.gradle, build.gradle.kts, settings.gradle, settings.gradle.kts, gradle.properties]
+      frontend:
+        extensions: [.js, .jsx, .ts, .tsx, .vue, .css, .scss, .sass, .less, .html, .htm, .json]
+        file-names: [package.json, package-lock.json, pnpm-lock.yaml, yarn.lock, tsconfig.json, vite.config.js, next.config.js]
+      docs:
+        extensions: [.md, .adoc, .asciidoc, .txt, .rst]
   indexing:
     batch-size: 100
     flush-interval: 1
