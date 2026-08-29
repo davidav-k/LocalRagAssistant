@@ -1,6 +1,7 @@
 package com.daff.localrag.scanner;
 
 import com.daff.localrag.web.response.ScanResponse;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -12,16 +13,15 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 @Service
+@RequiredArgsConstructor
 @Slf4j
 public class RepositoryScanner {
 
     private final RepositoryFileFilter repositoryFileFilter;
 
-    public RepositoryScanner(RepositoryFileFilter repositoryFileFilter) {
-        this.repositoryFileFilter = repositoryFileFilter;
-    }
 
     public ScanResponse scan(Path repoPath, ScanProfile profile) throws IOException {
+        log.info("Scanning for repository files in path {}", repoPath);
         Path canonicalRepoPath = repoPath.toRealPath();
         AtomicInteger filesFound = new AtomicInteger();
         AtomicInteger filesAccepted = new AtomicInteger();
@@ -88,7 +88,7 @@ public class RepositoryScanner {
         return acceptedFiles;
     }
 
-    public int scanAcceptedFiles(Path repoPath, ScanProfile profile, AcceptedFileConsumer acceptedFileConsumer) throws IOException {
+    public int  scanAcceptedFiles(Path repoPath, ScanProfile profile, AcceptedFileConsumer acceptedFileConsumer) throws IOException {
         if (acceptedFileConsumer == null) {
             throw new IllegalArgumentException("acceptedFileConsumer must not be null");
         }

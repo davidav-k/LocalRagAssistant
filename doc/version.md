@@ -1,7 +1,6 @@
 ## Local RAG Assistant
+develop release date: `2026-07-10`
 
-Current MVP release: `v0.1.0`
 
-Release date: `2026-05-17`
 
-License: MIT
+

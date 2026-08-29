@@ -10,6 +10,7 @@ import com.daff.localrag.web.response.ScanResponse;
 import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -23,6 +24,7 @@ import com.daff.localrag.scanner.RepositoryScanner;
 
 @Controller
 @RequiredArgsConstructor
+@Slf4j
 public class ScanController {
 
     private final RepositoryScanner repositoryScanner;
@@ -39,7 +41,9 @@ public class ScanController {
     @PostMapping("/api/scan")
     @ResponseBody
     public ScanResponse scan(@Valid @RequestBody ScanRequest request) {
+        log.info("Received request: {}", request);
         ScanProfile profile = toScanProfile(request.profile());
+
         Path repoPath = repositoryPathResolver.toAllowedDirectoryPath(request.repoPath());
 
         try {

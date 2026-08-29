@@ -25,3 +25,6 @@ target/
 .DS_Store
 .env
 /infra
+
+# Playwright MCP local state
+.playwright-mcp/

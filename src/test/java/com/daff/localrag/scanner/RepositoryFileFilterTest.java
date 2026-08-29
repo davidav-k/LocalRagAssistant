@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -123,7 +124,7 @@ class RepositoryFileFilterTest {
 
     @Test
     void configuredSensitiveFileNamesAreRejectedCaseInsensitively() {
-        repositoryProperties.setBlockedFileNames(List.of("LOCAL.SECRET"));
+        repositoryProperties.getSecurity().setBlockedFileNames(List.of("LOCAL.SECRET"));
 
         assertThat(isAcceptedFile(Path.of("local.secret"), ScanProfile.DOCS)).isFalse();
         assertThat(isAcceptedFile(Path.of("LOCAL.SECRET"), ScanProfile.DOCS)).isFalse();
@@ -131,10 +132,10 @@ class RepositoryFileFilterTest {
 
     @Test
     void nullConfiguredSensitiveFileNamesAreIgnored() {
-        repositoryProperties.setBlockedFileNames(null);
+        repositoryProperties.getSecurity().setBlockedFileNames(null);
         assertThat(isAcceptedFile(Path.of("README.md"), ScanProfile.DOCS)).isTrue();
 
-        repositoryProperties.setBlockedFileNames(java.util.Arrays.asList(null, " ", "LOCAL.SECRET"));
+        repositoryProperties.getSecurity().setBlockedFileNames(java.util.Arrays.asList(null, " ", "LOCAL.SECRET"));
         assertThat(isAcceptedFile(Path.of("README.md"), ScanProfile.DOCS)).isTrue();
         assertThat(isAcceptedFile(Path.of("local.secret"), ScanProfile.DOCS)).isFalse();
     }
@@ -163,6 +164,21 @@ class RepositoryFileFilterTest {
     private static RepositoryProperties repositoryProperties() {
         RepositoryProperties properties = new RepositoryProperties();
         properties.setMaxFileSizeBytes(1_048_576);
+        properties.getScanner().setIgnoredDirectories(Set.of(
+                ".git", ".idea", ".vscode", "target", "build", "dist", "out", "node_modules",
+                "postgres-data", ".gradle", ".mvn", "coverage", ".ssh", ".gnupg", ".aws", ".docker", ".kube"
+        ));
+        properties.getScanner().setIgnoredExtensions(Set.of(".bin", ".class", ".exe", ".jar", ".log", ".mp4", ".png", ".sqlite3", ".zip"));
+        properties.getScanner().getBackend().setExtensions(Set.of(".java", ".kt", ".kts", ".xml", ".yml", ".yaml", ".properties", ".gradle"));
+        properties.getScanner().getBackend().setFileNames(Set.of("pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "gradle.properties"));
+        properties.getScanner().getFrontend().setExtensions(Set.of(".js", ".jsx", ".ts", ".tsx", ".vue", ".css", ".scss", ".sass", ".less", ".html", ".htm", ".json"));
+        properties.getScanner().getFrontend().setFileNames(Set.of("package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "tsconfig.json", "vite.config.js", "next.config.js"));
+        properties.getScanner().getDocs().setExtensions(Set.of(".md", ".adoc", ".asciidoc", ".txt", ".rst"));
+        properties.getSecurity().setBlockedFileNames(List.of(
+                ".env", ".netrc", ".npmrc", ".pypirc", "credentials", "credentials.json", "secrets",
+                "secrets.json", "secrets.yml", "secrets.yaml", "id_dsa", "id_ecdsa", "id_ed25519", "id_rsa", "known_hosts"
+        ));
+        properties.getSecurity().setSensitiveExtensions(Set.of(".asc", ".crt", ".der", ".gpg", ".jks", ".key", ".p12", ".pfx", ".pem"));
         return properties;
     }
 }

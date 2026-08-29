@@ -129,7 +129,7 @@ public class RepositoryPathResolver {
 
     private List<Path> canonicalBlockedPaths() {
         List<Path> blockedPaths = new ArrayList<>();
-        for (String blockedPath : repositoryProperties.getBlockedPaths()) {
+        for (String blockedPath : repositoryProperties.getSecurity().getBlockedPaths()) {
             if (!StringUtils.hasText(blockedPath)) {
                 continue;
             }

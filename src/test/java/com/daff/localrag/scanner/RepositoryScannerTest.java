@@ -156,6 +156,7 @@ class RepositoryScannerTest {
     private static RepositoryProperties repositoryProperties() {
         RepositoryProperties properties = new RepositoryProperties();
         properties.setMaxFileSizeBytes(1_048_576);
+        properties.getScanner().getBackend().setExtensions(Set.of(".java"));
         return properties;
     }
 }

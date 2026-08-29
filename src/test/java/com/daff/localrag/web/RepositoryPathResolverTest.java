@@ -105,7 +105,7 @@ class RepositoryPathResolverTest {
         Path blockedRoot = Files.createDirectory(allowedRoot.resolve(".ssh"));
 
         RepositoryProperties properties = properties(allowedRoot);
-        properties.setBlockedPaths(List.of(blockedRoot.toString()));
+        properties.getSecurity().setBlockedPaths(List.of(blockedRoot.toString()));
         RepositoryPathResolver resolver = new RepositoryPathResolver(properties);
 
         assertThatThrownBy(() -> resolver.toAllowedDirectoryPath(blockedRoot.toString()))
@@ -121,7 +121,7 @@ class RepositoryPathResolverTest {
         Path blockedRoot = Files.createDirectories(allowedRoot.resolve("nested").resolve("blocked"));
 
         RepositoryProperties properties = properties(allowedRoot);
-        properties.setBlockedPaths(List.of(blockedRoot.resolve("..").resolve("blocked").toString()));
+        properties.getSecurity().setBlockedPaths(List.of(blockedRoot.resolve("..").resolve("blocked").toString()));
         RepositoryPathResolver resolver = new RepositoryPathResolver(properties);
 
         assertThatThrownBy(() -> resolver.toAllowedDirectoryPath(blockedRoot.toString()))
@@ -139,7 +139,7 @@ class RepositoryPathResolverTest {
         System.setProperty("user.home", allowedRoot.toString());
         try {
             RepositoryProperties properties = properties(allowedRoot);
-            properties.setBlockedPaths(List.of("~\\.ssh"));
+            properties.getSecurity().setBlockedPaths(List.of("~\\.ssh"));
             RepositoryPathResolver resolver = new RepositoryPathResolver(properties);
 
             assertThatThrownBy(() -> resolver.toAllowedDirectoryPath(blockedRoot.toString()))
@@ -157,7 +157,7 @@ class RepositoryPathResolverTest {
         Path allowedRoot = Files.createDirectory(tempDir.resolve("blocked-root"));
 
         RepositoryProperties properties = properties(allowedRoot);
-        properties.setBlockedPaths(List.of(allowedRoot.toString()));
+        properties.getSecurity().setBlockedPaths(List.of(allowedRoot.toString()));
         RepositoryPathResolver resolver = new RepositoryPathResolver(properties);
 
         assertThatThrownBy(() -> resolver.toAllowedDirectoryPath(allowedRoot.toString()))
